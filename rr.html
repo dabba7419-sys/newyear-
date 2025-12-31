@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Live Age Timeline</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top, #1fddff 0%, #1b1b3a 40%, #050510 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* Date Selection Card */
+    .setup-card {
+      width: min(95vw, 420px);
+      background: rgba(255, 255, 255, 0.07);
+      padding: 30px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(15px);
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+
+    .setup-card h2 { margin-bottom: 20px; color: #8afcff; font-size: 1.2rem; }
+
+    .selector-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    select {
+      flex: 1;
+      padding: 12px;
+      background: #111;
+      color: #00ff88;
+      border: 1px solid #00ff88;
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 15px;
+      background: #00ff88;
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* Age display (hidden) */
+    .age-container {
+      display: none;
+      width: min(90vw, 400px);
+      background: rgba(5, 5, 30, 0.95);
+      border-radius: 24px;
+      border: 1px solid rgba(0, 255, 200, 0.7);
+      padding: 35px;
+      text-align: center;
+      animation: fadeIn 0.8s ease forwards;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .age-title { font-size: 1.2rem; color: #8afcff; margin-bottom: 25px; line-height: 1.4; }
+    .age-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .age-item {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 15px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .age-label { font-size: 11px; opacity: 0.6; text-transform: uppercase; }
+    .age-value { font-size: 22px; font-weight: 800; color: #00ff88; }
+
+    .decor-line {
+      width: 200px;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #00ff88, #8afcff, transparent);
+      margin: 30px auto;
+      display: none;
+    }
+
+    .next-btn {
+      display: none;
+      padding: 16px 40px;
+      border-radius: 50px;
+      border: none;
+      background: linear-gradient(90deg, #ff4ecd, #ffcc00);
+      color: #000;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(255, 78, 205, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="setup-card" id="setupCard">
+    <h2>Select Birth Date </h2>
+    <div class="selector-group">
+      <select id="yearSelect"></select>
+      <select id="monthSelect"></select>
+      <select id="daySelect"></select>
+    </div>
+    <button class="start-btn" onclick="startCalculating()">Click here </button>
+  </div>
+
+  <div class="age-container" id="ageDisplay">
+    <div class="age-title">Years will change, but may your life always stay free of sorrow.</div>
+    <div class="age-grid">
+      <div class="age-item"><div class="age-label">Years</div><div class="age-value" id="ageYears">0</div></div>
+      <div class="age-item"><div class="age-label">Months</div><div class="age-value" id="ageMonths">0</div></div>
+      <div class="age-item"><div class="age-label">Days</div><div class="age-value" id="ageDays">0</div></div>
+      <div class="age-item"><div class="age-label">Hours</div><div class="age-value" id="ageHours">0</div></div>
+      <div class="age-item"><div class="age-label">Minutes</div><div class="age-value" id="ageMinutes">0</div></div>
+      <div class="age-item"><div class="age-label">Seconds</div><div class="age-value" id="ageSeconds">0</div></div>
+    </div>
+  </div>
+
+  <div class="decor-line" id="decorLine"></div>
+  <button class="next-btn" id="nextBtn" onclick="window.open('pp.html', '_blank')">Next Page →</button>
+
+  <script>
+    // 1. Populate Dropdowns
+    const yearSel = document.getElementById('yearSelect');
+    const monthSel = document.getElementById('monthSelect');
+    const daySel = document.getElementById('daySelect');
+    const currentYear = new Date().getFullYear();
+
+    // Populate Years (1900 to Current)
+    for (let i = currentYear; i >= 1900; i--) {
+      let opt = document.createElement('option');
+      opt.value = i; opt.innerHTML = i;
+      yearSel.appendChild(opt);
+    }
+
+    // Populate Months
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    monthNames.forEach((name, idx) => {
+      let opt = document.createElement('option');
+      opt.value = idx; opt.innerHTML = name;
+      monthSel.appendChild(opt);
+    });
+
+    // Populate Days (1 to 31)
+    function populateDays() {
+      daySel.innerHTML = "";
+      for (let i = 1; i <= 31; i++) {
+        let opt = document.createElement('option');
+        opt.value = i; opt.innerHTML = i;
+        daySel.appendChild(opt);
+      }
+    }
+    populateDays();
+
+    // 2. Calculation Logic
+    let timerId = null;
+
+    function startCalculating() {
+      const y = parseInt(yearSel.value);
+      const m = parseInt(monthSel.value);
+      const d = parseInt(daySel.value);
+      const birthDate = new Date(y, m, d);
+
+      if (birthDate > new Date()) {
+        alert("Birth date cannot be in the future!");
+        return;
+      }
+
+      document.getElementById('setupCard').style.display = 'none';
+      document.getElementById('ageDisplay').style.display = 'block';
+      document.getElementById('decorLine').style.display = 'block';
+      document.getElementById('nextBtn').style.display = 'block';
+
+      const update = () => {
+        const now = new Date();
+        let diffY = now.getFullYear() - birthDate.getFullYear();
+        let diffM = now.getMonth() - birthDate.getMonth();
+        let diffD = now.getDate() - birthDate.getDate();
+        let diffH = now.getHours();
+        let diffMin = now.getMinutes();
+        let diffS = now.getSeconds();
+
+        if (diffD < 0) {
+          const lastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+          diffD += lastMonth.getDate();
+          diffM--;
+        }
+        if (diffM < 0) {
+          diffM += 12;
+          diffY--;
+        }
+
+        document.getElementById('ageYears').innerText = diffY;
+        document.getElementById('ageMonths').innerText = diffM;
+        document.getElementById('ageDays').innerText = diffD;
+        document.getElementById('ageHours').innerText = diffH;
+        document.getElementById('ageMinutes').innerText = diffMin;
+        document.getElementById('ageSeconds').innerText = diffS;
+      };
+
+      update();
+      timerId = setInterval(update, 1000);
+    }
+  </script>
+</body>
+</html>
